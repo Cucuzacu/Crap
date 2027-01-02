@@ -9,6 +9,7 @@
 #include <ctime>
 #include <fstream>
 #include <iostream>
+#include <filesystem>
 
 char a[10000];
 char b[10000];
@@ -57,7 +58,7 @@ void run(const char path[10000], const char root[10000])
                 return;
             }
         }
-        else if (strcmp(c, "add") == 0)
+        else if (strcmp(c, "increment") == 0)
         {
             fi >> j;
             if (j > 0) var[j]++;
@@ -125,6 +126,10 @@ void run(const char path[10000], const char root[10000])
                 return;
             }
         }
+        else if (strcmp(c, "input_nb") == 0)
+        {
+            // not implemented yet
+        }
         else if (strcmp(c, "value") == 0)
         {
             fi >> j;
@@ -184,6 +189,50 @@ void run(const char path[10000], const char root[10000])
         {
             fi >> r >> m >> z;
             if (r > 0 && m > 0 && z > 0) var[r] = var[m] % var[z];
+            else
+            {
+                std::cout << "Error: Value must be >= 1";
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                return;
+            }
+        }
+        else if (strcmp(c, "valueand") == 0)
+        {
+            fi >> r >> m >> z;
+            if (r > 0 && m > 0 && z > 0) var[r] = var[m] & var[z];
+            else
+            {
+                std::cout << "Error: Value must be >= 1";
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                return;
+            }
+        }
+        else if (strcmp(c, "valueor") == 0)
+        {
+            fi >> r >> m >> z;
+            if (r > 0 && m > 0 && z > 0) var[r] = var[m] | var[z];
+            else
+            {
+                std::cout << "Error: Value must be >= 1";
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                return;
+            }
+        }
+        else if (strcmp(c, "valuenot") == 0)
+        {
+            fi >> r >> m;
+            if (r > 0 && m > 0 && z > 0) var[r] = ~var[m];
+            else
+            {
+                std::cout << "Error: Value must be >= 1";
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                return;
+            }
+        }
+        else if (strcmp(c, "valuexor") == 0)
+        {
+            fi >> r >> m >> z;
+            if (r > 0 && m > 0 && z > 0) var[r] = var[m] ^ var[z];
             else
             {
                 std::cout << "Error: Value must be >= 1";
@@ -278,7 +327,7 @@ void run(const char path[10000], const char root[10000])
             fi >> b;
             run(b, root);
         }
-        else if (strcmp(c, "custom_extension") == 0)
+        else if (strcmp(c, "extension_custom") == 0)
         {
             fi >> r >> m;
             v = "\0";
@@ -287,6 +336,24 @@ void run(const char path[10000], const char root[10000])
                 for(i = r; i <= r + m - 1; i++) v += char(var[i]);
                 run(v.c_str(), root);
             }
+        }
+        else if (strcmp(c, "try") == 0)
+        {
+            fi >> b >> r;
+            std::ifstream fi_try(b);
+            if (fi_try) run(b, root), var[r] = 1;
+            else var[r] = 0;
+            fi_try.close();
+        }
+        else if (strcmp(c, "try_custom") == 0)
+        {
+            fi >> r >> m >> z;
+            v = "\0";
+            if (m > 0) for (i = r; i <= r + m - 1; i++) v += char(var[i]);
+            std::ifstream fi_try(v);
+            if (fi_try) run(v.c_str(), root), var[r] = 1;
+            else var[r] = 0;
+            fi_try.close();
         }
         else if (strcmp(c, "writefile") == 0)
         {
@@ -345,12 +412,13 @@ int main()
 {
     int i;
     std::string path, root;
-    std::cout << "Please enter the path to the main file: ";
+    std::cout << "Please enter the path to the root folder: ";
+    std::cin >> root;
+    std::cout << "Please enter the path to the main file, relative to root: ";
     std::cin >> path;
-    root = path;
-    size_t pos = root.find_last_of("/\\");
-    root = (pos == std::string::npos) ? "" : root.substr(0, pos + 1);
+    if(root[root.size() - 1] != '/' && root[root.size() - 1] != '\\') root[root.size()] = '\\';
     srand(time(NULL));
+    path = root + path;
     run(path.c_str(), root.c_str());
     std::cout << '\n' << "Program Ended Succesfully!";
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
